@@ -1,47 +1,46 @@
 # Go Reporting API
 
-An educational backend project implementing a small HTTP API for storing and retrieving model reports and calculating the maximum time gap between observations.
-
-## Technology
-
-Go (original module targets 1.19), Gin, PostgreSQL, sqlx and lib/pq. A historical Dockerfile is included.
+A refactored educational HTTP service for storing model reports and calculating the largest time gap between observations. Built with Go, Gin, PostgreSQL and sqlx.
 
 ## API
 
-| Method | Route | Input | Purpose |
+| Method | Route | Input | Success |
 | --- | --- | --- | --- |
-| GET | /api/v1/get_report | report_id (query) | Retrieve report content |
-| POST | /api/v1/set_report | report_info and model_id (JSON) | Insert a report |
-| GET | /api/v1/get_observation_time | model_id (query) | Calculate the largest interval between consecutive reports |
+| GET | /api/v1/get_report | report_id (query) | 200 |
+| POST | /api/v1/set_report | report_info, model_id (JSON) | 201, generated report_id |
+| GET | /api/v1/get_observation_time | model_id (query) | 200 |
 
-The observation query uses the PostgreSQL LAG window function and MAX aggregation.
-
-## Structure
-
-- [src/cmd](src/cmd) — application entry point.
-- [src/config](src/config) — database and HTTP configuration.
-- [src/service](src/service) — Gin routing, database access and startup.
+Invalid inputs return 400, missing reports or intervals return 404, and database failures return generic 500/503 responses. The observation query uses LAG and MAX. PostgreSQL identity columns generate report IDs safely under concurrency.
 
 ## Local development
 
-The project expects a PostgreSQL database containing a reports table with report_id, report_info, creation_time and model_id columns. No database migration is currently included.
-
-Before running locally, review the configuration and replace historical defaults with disposable local settings. The current startup code sets environment variables itself and logs connection information, so it must be corrected before any use with real credentials.
-
-Once configured for an isolated local database, run from the repository root:
+Requires Go 1.27.4 or compatible newer Go and a disposable PostgreSQL database. Set DATABASE_URL (see .env.example) in your shell; PORT defaults to 8080. Use a fresh database for the initial migration.
 
 ```bash
-go run ./src/cmd
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/001_reports.sql
+go run -mod=mod ./src/cmd
 ```
 
-The original default HTTP port is 8080. Docker build and runtime instructions have not been validated.
+```bash
+curl -X POST http://localhost:8080/api/v1/set_report -H 'Content-Type: application/json' -d '{"report_info":"demo","model_id":1}'
+curl 'http://localhost:8080/api/v1/get_report?report_id=1'
+```
 
-## Status and improvement opportunities
+## Verification
 
-This is a historical learning project, not a production-ready service.
+```bash
+go test -mod=mod -race ./...
+```
 
-- Externalize configuration and remove credential logging.
-- Add database migrations and use database-generated IDs instead of max-ID allocation.
-- Improve input validation, not-found handling and error responses.
-- Add automated tests, context-aware database operations and graceful shutdown.
-- Update dependencies and validate the container build.
+Integration tests run when TEST_DATABASE_URL points to a dedicated empty PostgreSQL database. They create the initial schema and insert records concurrently. Never point them at a database containing real data. GitHub Actions also defines a database-backed test job and Docker build.
+
+## Architecture
+
+- [Configuration](src/config)
+- [HTTP handlers and persistence](src/service)
+- [Database migration](migrations)
+- [C4-style diagrams and ADRs](docs/architecture)
+
+## Scope and compatibility
+
+This is a learning service, not a production deployment. It has no authentication. Use only in an isolated local environment. The refactor intentionally changes POST success status to 201 and validates positive numeric IDs. An existing legacy database needs a separately reviewed migration. Historical third-party dependency versions are retained pending a verified upgrade; Dependabot is configured to propose updates. Previously committed credentials remain in Git history and must be rotated if ever used outside a lab.

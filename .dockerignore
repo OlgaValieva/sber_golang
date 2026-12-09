@@ -1,0 +1,6 @@
+.git
+.env
+.env.*
+*.log
+qqq.csv
+test.docx
