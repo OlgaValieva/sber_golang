@@ -24,24 +24,43 @@ The observation query uses the PostgreSQL LAG window function and MAX aggregatio
 
 ## Local development
 
-The project expects a PostgreSQL database containing a reports table with report_id, report_info, creation_time and model_id columns. No database migration is currently included.
+Use a disposable local PostgreSQL database. The application reads its settings from the environment and does not overwrite them. Set all seven variables before starting it:
 
-Before running locally, review the configuration and replace historical defaults with disposable local settings. The current startup code sets environment variables itself and logs connection information, so it must be corrected before any use with real credentials.
+```bash
+export PORT=8080
+export DB_HOST=localhost
+export DB_PORT=5432
+export DB_USER=postgres
+export DB_NAME=reports_demo
+export DB_PASSWORD='replace-with-your-local-password'
+export DB_SCHEMA=disable
+```
 
-Once configured for an isolated local database, run from the repository root:
+`DB_SCHEMA` is the historical name of the PostgreSQL SSL mode setting, not a database schema. `disable` is only for an isolated local database; use the SSL settings required by your database elsewhere. Do not commit credentials.
+
+Create the database and apply the migration from the repository root:
+
+```bash
+PGPASSWORD="$DB_PASSWORD" createdb -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" "$DB_NAME"
+PGPASSWORD="$DB_PASSWORD" psql -v ON_ERROR_STOP=1 -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -f migrations/001_report_ids.sql
+```
+
+The migration creates `reports` for a new database. For an existing training database with the four expected columns (`report_id`, `report_info`, `creation_time`, `model_id`), it preserves rows and sets up sequence-generated IDs. It locks the table while aligning the sequence with existing IDs. Review the schema and back up existing data before applying it. Apply the migration before starting this version of the API.
+
+Then start the API:
 
 ```bash
 go run ./src/cmd
 ```
 
-The original default HTTP port is 8080. Docker build and runtime instructions have not been validated.
+The example HTTP port is 8080. Docker build and runtime instructions have not been validated. Previously committed training credentials may remain in Git history; rotate any that were reused outside a disposable local database.
 
 ## Status and improvement opportunities
 
 This is a historical learning project, not a production-ready service.
 
-- Externalize configuration and remove credential logging.
-- Add database migrations and use database-generated IDs instead of max-ID allocation.
+No automated test suite or CI is included. The current build, ID migration and concurrent-insert behavior still need end-to-end verification in an isolated environment.
+
 - Improve input validation, not-found handling and error responses.
 - Add automated tests, context-aware database operations and graceful shutdown.
 - Update dependencies and validate the container build.

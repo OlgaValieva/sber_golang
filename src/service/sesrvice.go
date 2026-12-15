@@ -10,17 +10,14 @@ import (
 )
 
 func Run() {
-	// Запись и чтение конфигураций в окружение
-	config.SetEnv()
 	config := config.GetEnv()
 
 	// Подключение к базе данных
 	sqlReq := fmt.Sprintf("host=%s port=%s user=%s dbname=%s password=%s sslmode=%s",
 		config.DbHost, config.DbPort, config.DbUser, config.DbName, config.DbPassword, config.DbSchema)
-	fmt.Println("sss", sqlReq)
 	db, err := sqlx.Connect("postgres", sqlReq)
 	if err != nil {
-		log.Fatal("Не удалось подключиться к базе данных: %v", err)
+		log.Fatalf("Не удалось подключиться к базе данных: %v", err)
 	}
 	defer db.Close()
 

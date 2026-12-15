@@ -12,16 +12,6 @@ type EnvConfig struct {
 	DbSchema   string
 }
 
-func SetEnv() {
-	os.Setenv("PORT", "8080")
-	os.Setenv("DB_HOST", "localhost")
-	os.Setenv("DB_PORT", "5432")
-	os.Setenv("DB_USER", "postgres")
-	os.Setenv("DB_NAME", "test2")
-	os.Setenv("DB_PASSWORD", "2002")
-	os.Setenv("DB_SCHEMA", "disable")
-}
-
 func GetEnv() *EnvConfig {
 	return &EnvConfig{
 		Port:       os.Getenv("PORT"),

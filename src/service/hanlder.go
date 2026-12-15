@@ -60,7 +60,7 @@ func SetReportHandler(router *gin.Engine, db *sqlx.DB) {
 		}
 
 		creationTime := time.Now()
-		_, err := db.Exec("INSERT INTO reports (report_id,report_info, creation_time, model_id) VALUES ((select report_id from reports order by report_id desc limit 1)+1, $1, $2, $3)", requestBody.ReportInfo, creationTime, requestBody.ModelId)
+		_, err := db.Exec("INSERT INTO reports (report_info, creation_time, model_id) VALUES ($1, $2, $3)", requestBody.ReportInfo, creationTime, requestBody.ModelId)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"error_msg": "Не удалось записать отчет",
